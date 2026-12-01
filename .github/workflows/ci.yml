@@ -1,36 +1,37 @@
-name: CI
+name: CI    # Nome del workflow visibile nella scheda Actions su GitHub
 
-on:
-  push:
-  pull_request:
-    branches: [main]
+on:    # Definisce quando parte automaticamente la pipeline
+  push:    # Avvia il workflow a ogni push su qualsiasi branch
+  pull_request:    # Avvia il workflow quando si apre o aggiorna una Pull Request...
+    branches: [main]    # ...che ha come destinazione il branch main
 
-jobs:
-  test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: ["3.10", "3.11", "3.12"]
-    steps:
-      - uses: actions/checkout@v4
+jobs:     # Raggruppa i job che GitHub Actions deve eseguire
+  test:   # Nome del job dedicato all'esecuzione dei test
+    runs-on: ${{ matrix.os }}      # Sceglie il sistema operativo della macchina virtuale in base alla matrice
+    strategy:    # Imposta la strategia di esecuzione multipla
+      fail-fast: false   # Non ferma le altre combinazioni se una fallisce (fa girare tutti i 6 job)
+      matrix:   # Elenco delle variabili da combinare tra loro
+        os: [ubuntu-latest, windows-latest]    # Sistemi operativi su cui lanciare i test (Linux e Windows)
+        python-version: ["3.10", "3.11", "3.12"]    # Versioni di Python da testare su ciascun sistema operativo
+    steps:  # Sequenza ordinata dei passaggi del job
+      - uses: actions/checkout@v4    # Scarica il codice del repository dentro la macchina virtuale
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-python@v5    # Configura la versione di Python richiesta dalla matrice...
+        with:    # ...passando i parametri allo step setup-python
+          python-version: ${{ matrix.python-version }}    # Imposta la versione di Python corrente (3.10, 3.11 o 3.12)
 
-      - name: Installa dipendenze
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+      - name: Installa dipendenze    # Nome leggibile del passaggio nei log
+        run: |    # Esegue più comandi shell in sequenza
+          python -m pip install --upgrade pip    # Aggiorna pip all'ultima versione disponibile
+          pip install -r requirements.txt    # Installa i pacchetti elencati in requirements.txt (pytest e pytest-cov)
 
-      - name: Test con copertura
-        run: python -m pytest --cov=registro --cov-report=term-missing --cov-report=html --cov-fail-under=80
+      - name: Test con copertura   # Nome del passaggio che esegue i test e controlla la copertura
+        run: python -m pytest --cov=registro --cov-report=term-missing --cov-report=html --cov-fail-under=80    
+        # Esegue pytest su 'registro', mostra le righe mancanti, crea il report HTML e fa fallire il job sotto l'80%
 
-      - name: Salva report copertura
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-html
-          path: htmlcov
+      - name: Salva report copertura  # Nome del passaggio per salvare il report generato
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'    # Esegue questo step solo su Ubuntu con Python 3.12
+        uses: actions/upload-artifact@v4    # Usa l'azione ufficiale per caricare un artifact su GitHub Actions
+        with:    # Parametri passati a upload-artifact
+          name: coverage-html   # Nome con cui sarà scaricabile l'artifact
+          path: htmlcov  # Cartella contenente il report HTML creata da pytest-cov
