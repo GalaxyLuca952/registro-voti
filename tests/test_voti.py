@@ -11,3 +11,7 @@ def test_esito_media_esattamente_sei():
     assert esito([6, 6, 6]) == "Promosso"
 
 
+import os
+
+def test_percorso():
+    assert os.path.join("a", "b") == "a/b"
